@@ -1,0 +1,44 @@
+name: Compilar Mem Reduct
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Descargar Mem Reduct (con el arreglo)
+        uses: actions/checkout@v4
+        with:
+          path: memreduct
+
+      # libreria "routine" del mismo autor, en la version que corresponde a Mem Reduct 3.5.2
+      - name: Descargar libreria routine
+        uses: actions/checkout@v4
+        with:
+          repository: henrypp/routine
+          ref: 2f7ce6a228dbbaa7295b9635ab971d2768a0ae9b
+          path: routine
+
+      - name: Preparar MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Compilar x64
+        working-directory: memreduct
+        run: msbuild memreduct.sln -property:Configuration=Release -property:Platform=x64 -verbosity:minimal
+
+      - name: Armar version portable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item memreduct/bin/64/memreduct.exe out/
+          Copy-Item memreduct/bin/memreduct.lng out/ -ErrorAction SilentlyContinue
+          Copy-Item memreduct/bin/License.txt out/ -ErrorAction SilentlyContinue
+          New-Item -ItemType File out/memreduct.ini | Out-Null
+
+      - name: Subir el .exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: memreduct-fix-cuelgues-x64
+          path: out/
