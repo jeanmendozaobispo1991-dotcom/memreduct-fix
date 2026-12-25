@@ -58,6 +58,7 @@ jobs:
           git push -f origin build-log
 
       - name: Armar version portable
+        if: success()
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
